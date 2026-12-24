@@ -1,0 +1,8 @@
+.bird-label{position:absolute;left:0;top:0;z-index:2;pointer-events:none;white-space:nowrap}
+.bird-label strong,.bird-label span{position:absolute;left:18px;text-shadow:0 0 6px #050610,0 0 2px #050610}
+.bird-label strong{top:-17px;font-size:15px;font-weight:450;color:#ffe3bd}
+.bird-label span{top:2px;font-size:11px;color:#cdb798}
+.passage-chapters{grid-template-columns:repeat(2,1fr)}
+@media(max-width:760px){.bird-label strong,.bird-label span{left:14px}}
+/* The title sits over these two; the coast and the remaining names orient the view. */
+#night-app.passage .map-label:nth-of-type(4),#night-app.passage .map-label:nth-of-type(5){display:none}

@@ -88,6 +88,10 @@ The first continuous journey, **A night in passage**, is at `/night.html`: one
 clock carries the view from Memmingen through the archipelago into the estimated
 sea. [Night selection, itinerary and controls](docs/NIGHT.md).
 
+**Dusk to morning**, at `/passage.html`, is an unlinked test that joins one tagged
+stork's recorded evening, roost and departure to the same radar night.
+[What is joined and what is authored](docs/PASSAGE.md).
+
 **Birds and air**, at `/air.html`, follows regional bird and wind fields across
 Swiss-adjacent Europe across three contrasting nights in September and October 2018.
 [Data, interpretation and controls](docs/REGIONAL-AIR.md). The original three-night

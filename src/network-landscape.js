@@ -7,7 +7,7 @@ import { terrainSampler } from './network-terrain.js';
 
 export function createNetworkLandscape(scene,sunDirection){
   const {heightAt,latSpan,lonSpan,west,north}=terrainSampler(terrain);
-  const relief={value:8};
+  const relief={value:8},dayGain={value:1};
   const resolution=4096;
   function canvas(){const c=document.createElement('canvas');c.width=c.height=resolution;const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,resolution,resolution);return[c,ctx];}
   function path(ctx,coords){coords.forEach(([lon,lat],i)=>{const x=(lon-west)/lonSpan*resolution,y=(north-lat)/latSpan*resolution;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});}
@@ -35,13 +35,13 @@ export function createNetworkLandscape(scene,sunDirection){
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('height',new THREE.Float32BufferAttribute(heights,1));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
-  const material=new THREE.ShaderMaterial({uniforms:{landMask:{value:new THREE.CanvasTexture(landCanvas)},waterMask:{value:new THREE.CanvasTexture(waterCanvas)},sunDirection,relief},
+  const material=new THREE.ShaderMaterial({uniforms:{landMask:{value:new THREE.CanvasTexture(landCanvas)},waterMask:{value:new THREE.CanvasTexture(waterCanvas)},sunDirection,relief,dayGain},
     vertexShader:`attribute float height;uniform float relief;varying vec2 vUv;varying vec3 vNormal;varying vec3 vRadial;varying float vHeight;
       void main(){vUv=uv;vHeight=height*100.;vec3 earth=vec3(0.,-${R},0.);vRadial=normalize(position-earth);float radialNormal=dot(normal,vRadial);vNormal=normalize((normal-vRadial*radialNormal)*relief+vRadial*radialNormal);vec3 p=earth+vRadial*(${R}+height*relief+.0002);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader:`uniform sampler2D landMask,waterMask;uniform vec3 sunDirection;varying vec2 vUv;varying vec3 vNormal,vRadial;varying float vHeight;
+    fragmentShader:`uniform sampler2D landMask,waterMask;uniform vec3 sunDirection;uniform float dayGain;varying vec2 vUv;varying vec3 vNormal,vRadial;varying float vHeight;
       void main(){float land=texture2D(landMask,vUv).r;vec2 water=texture2D(waterMask,vUv).rg;
         vec3 normal=normalize(vNormal);
-        float solar=dot(vRadial,sunDirection),dusk=smoothstep(-.25,0.,solar)*(1.-smoothstep(0.,.2,solar)),day=smoothstep(-.04,.15,solar);
+        float solar=dot(vRadial,sunDirection),dusk=smoothstep(-.25,0.,solar)*(1.-smoothstep(0.,.2,solar)),day=smoothstep(-.04,.15,solar)*dayGain;
         float slopeLight=max(0.,dot(normal,normalize(vec3(-.65,.7,-.35))));
         float shade=.24+1.05*slopeLight;
         vec3 low=vec3(.065,.083,.079),high=vec3(.13,.14,.145);
@@ -73,5 +73,5 @@ export function createNetworkLandscape(scene,sunDirection){
     vertexShader:`attribute float height;uniform float relief;void main(){vec3 e=vec3(0.,-${R},0.);vec3 p=e+normalize(position-e)*(${R}+height*relief+.002);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader:'void main(){gl_FragColor=vec4(.30,.37,.39,.10);}' });
   scene.add(new THREE.LineSegments(borderGeometry,borderMaterial));
-  return {heightAt,relief,geometry,bounds:{west,north,latSpan,lonSpan},maxHeightKm:terrain.elevationMetres.reduce((max,h)=>Math.max(max,h),0)/1000};
+  return {heightAt,relief,dayGain,geometry,bounds:{west,north,latSpan,lonSpan},maxHeightKm:terrain.elevationMetres.reduce((max,h)=>Math.max(max,h),0)/1000};
 }
