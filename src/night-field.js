@@ -7,7 +7,7 @@ import { sampleFrame } from './interpolation.js';
 import { globePoint,R } from './network-geo.js';
 import { nightPresentation } from './night-journey.js';
 
-export function createNightField(scene,landscape){
+export function createNightField(scene,landscape,{presentation=nightPresentation}={}){
   const stations=bridgeNightGap(network.stations),count=stations.length*45;
   const field=createCurrentsField(scene,landscape,{stations,tracks:paths.tracks}),shared=field.uniforms;
   const geometry=new THREE.InstancedBufferGeometry();
@@ -49,13 +49,13 @@ export function createNightField(scene,landscape){
       }`});
   const islands=new THREE.Mesh(geometry,material);islands.frustumCulled=false;islands.renderOrder=2;scene.add(islands);
   return {...field,setIndex(index){
-    const p=nightPresentation(index);
-    shared.fieldOpacity.value=p.sea;field.setThreadOpacity(p.threads);shared.exaggeration.value=p.exaggeration;
-    uniforms.neighbours.value=p.neighbours;uniforms.islandOpacity.value=1-p.sea;uniforms.clock.value=index;
+    const p=presentation(index),light=p.light??1; // Another journey may fade the whole field in and out.
+    shared.fieldOpacity.value=p.sea*light;field.setThreadOpacity(p.threads*light);shared.exaggeration.value=p.exaggeration;
+    uniforms.neighbours.value=p.neighbours;uniforms.islandOpacity.value=(1-p.sea)*light*(p.islandGain??1);uniforms.clock.value=index;
     // Give the continuous field the same repeatable texture phase on every seek.
     shared.time.value=index;
-    if(p.sea>0)field.setIndex(index);
-    if(p.sea<1){stations.forEach((s,si)=>{
+    if(p.sea*light>0)field.setIndex(index);
+    if(p.sea<1&&light>0){stations.forEach((s,si)=>{
       const frame=sampleFrame(s.frames,index);
       for(let b=0;b<15;b++)for(let sheet=0;sheet<3;sheet++){
         const i=si*45+b*3+sheet;density[i]=frame.dens[b]??-1;
@@ -63,6 +63,6 @@ export function createNightField(scene,landscape){
         velocity[i*2]=valid?frame.ub[b]:0;velocity[i*2+1]=valid?-frame.vb[b]:0;
       }
     });geometry.attributes.density.needsUpdate=true;geometry.attributes.velocity.needsUpdate=true;}
-    islands.visible=p.sea<1;
+    islands.visible=p.sea<1&&light>0;
   },draw(dt){field.draw(dt,false);}};
 }
